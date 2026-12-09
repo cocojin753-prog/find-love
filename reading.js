@@ -27,7 +27,7 @@ menu.innerHTML = '<p class="article-menu-heading" id="article-menu-heading"><spa
 const articles = [
  {id:'love',file:'index.html',ko:'나는 어떻게 사랑을 찾을 수 있을까?',en:'How do I find love?'},
  {id:'honesty',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'},
- {id:'relationship',file:'relationship.html',ko:'어떻게 하면 올바른 관계를 맺을 수 있을까요?',en:'The Right Relationship'}
+ {id:'relationship',file:'relationship.html',ko:'올바른 관계를 맺는다는 것',en:'The Right Relationship'}
 ];
 articles.forEach((article, index) => {
  const item = document.createElement('li');
