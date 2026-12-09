@@ -3,7 +3,8 @@
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const sections = [...document.querySelectorAll('main section')];
 if (!sections.length) return;
-const isHonesty = document.body.dataset.article === 'honesty';
+const currentArticle = document.body.dataset.article || 'love';
+const isHonesty = currentArticle === 'honesty' || currentArticle === 'relationship';
 const header = document.querySelector('.site-header');
 const languageNav = document.querySelector('.language-toggle');
 const actions = document.createElement('div');
@@ -25,14 +26,15 @@ menu.setAttribute('aria-labelledby', 'article-menu-heading');
 menu.innerHTML = '<p class="article-menu-heading" id="article-menu-heading"><span data-language="ko" lang="ko">글 목록</span><span data-language="en" lang="en" hidden>Readings</span></p><ul></ul>';
 const articles = [
  {id:'love',file:'index.html',ko:'나는 어떻게 사랑을 찾을 수 있을까?',en:'How do I find love?'},
- {id:'honesty',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'}
+ {id:'honesty',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'},
+ {id:'relationship',file:'relationship.html',ko:'어떻게 하면 올바른 관계를 맺을 수 있을까요?',en:'The Right Relationship'}
 ];
 articles.forEach((article, index) => {
  const item = document.createElement('li');
  const link = document.createElement('a');
  link.dataset.articleFile = article.file;
  link.href = article.file;
- if (article.id === (isHonesty ? 'honesty' : 'love')) link.setAttribute('aria-current','page');
+ if (article.id === currentArticle) link.setAttribute('aria-current','page');
  const number = document.createElement('span');
  number.className = 'menu-article-number';
  number.lang = 'en';
