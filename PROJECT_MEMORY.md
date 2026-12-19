@@ -68,7 +68,7 @@
 | 장 하단 여백 | 기본 128px, 화면 800px 이상 150px |
 | 본문 상단·장 이동 오프셋 | 650px 이하 166px, 651px 이상 198px |
 | 상단 페이드 | 기본 solid 98px / clear 150px, 651px 이상 130px / 182px |
-| GNB 좌우 패딩 | 기본 30px, 651px 이상 5vw, 350px 이하 20px, 300px 이하 12px |
+| GNB 좌우 패딩 | 300px 이하 12px, 301~650px 20px, 651px 이상 5vw |
 
 GNB 제목은 최상단에서 숨기고 scrollY > 8일 때 표시합니다. 본문 상단 오프셋은 CSS의 calc(var(--fade-clear) + 16px)과 JavaScript의 읽기 위치 계산이 대응합니다. 긴 GNB 제목은 좁은 폭에서 말줄임될 수 있습니다.
 
