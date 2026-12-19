@@ -185,7 +185,7 @@ function createReader() {
  restart.type = 'button';
  notice.append(status,restart);
  header.append(notice);
- let lang, key, voice, utterance, noticeTimer, startTimer, retryTimer;
+ let lang, key, voice, utterance, noticeTimer, startTimer, nextTimer;
  let queue = [], index = 0, playing = false, pausedAt = null;
  const label = (ko,en) => lang === 'ko' ? ko : en;
  const voices = () => supported ? synth.getVoices() : [];
@@ -223,7 +223,7 @@ function createReader() {
   if (!playing) return;
   playing = false;
   pausedAt = scrollY;
-  clearTimeout(retryTimer);
+  clearTimeout(nextTimer);
   clearTimeout(startTimer);
   utterance = null; // Ignore callbacks from a cancelled utterance, even after a fast restart.
   save();
@@ -245,7 +245,7 @@ function createReader() {
   message(label('음성을 재생할 수 없어요. 기기의 한국어 음성 설정을 확인해 주세요.',
                 'Unable to read aloud. Check your device’s English voice settings.'));
  }
- function speak(useDefault = false) {
+ function speak() {
   if (!playing) return;
   if (index >= queue.length) {
    playing = false;
@@ -262,8 +262,7 @@ function createReader() {
   const requestedAt = performance.now();
   const u = new SpeechSynthesisUtterance(part.text);
   utterance = u;
-  if (voice === undefined && !useDefault) voice = narrationVoice(voices(),lang);
-  if (voice && !useDefault) u.voice = voice;
+  if (voice) u.voice = voice;
   u.lang = u.voice?.lang || (lang === 'ko' ? 'ko-KR' : 'en-US');
   u.rate = lang === 'ko' ? 0.88 : 0.82;
   u.pitch = 1;
@@ -276,25 +275,18 @@ function createReader() {
   u.onend = () => {
    if (utterance !== u) return;
    clearTimeout(startTimer);
-   if (!started && performance.now()-requestedAt < 100) {
-    u.onerror({error:'synthesis-failed'});
-    return;
-   }
+   // Retire this request before the engine sends any late events.
+   // Never re-submit a sentence just because onstart was missing.
+   utterance = null;
+   if (!started && performance.now()-requestedAt < 100) return failed();
    index++;
-   speak();
+   if (index >= queue.length) return speak();
+   nextTimer = setTimeout(speak,80);
   };
   u.onerror = event => {
    if (utterance !== u) return;
    clearTimeout(startTimer);
    const stopped = event.error === 'interrupted' || event.error === 'canceled';
-   if (!started && !useDefault && event.error !== 'not-allowed') {
-    // Some engines cancel a selected voice before it starts. Retry once
-    // with the language default after the current callback unwinds.
-    utterance = null;
-    voice = false;
-    retryTimer = setTimeout(() => speak(true),180);
-    return;
-   }
    if (stopped || event.error === 'not-allowed') {
     pause();
     message(event.error === 'not-allowed'
@@ -334,6 +326,8 @@ function createReader() {
   }
   if (index && !samePlace && !fromStart) message(label('이어서 읽는 중','Resuming'),true);
   else message('');
+  // Clear stale speech from an earlier visit before starting a new session.
+  if (synth.speaking || synth.pending) synth.cancel();
   voice = narrationVoice(voices(),lang);
   playing = true;
   render();
