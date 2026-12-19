@@ -249,6 +249,10 @@ function createReader() {
  function positionPop() {
   if (!held || !marked) return;
   const rect = marked.getBoundingClientRect();
+  if (rect.bottom < header.getBoundingClientRect().bottom || rect.top > innerHeight) {
+   pause();
+   return;
+  }
   const w = pop.offsetWidth, h = pop.offsetHeight;
   const height = window.visualViewport?.height || innerHeight;
   const x = (rect.left+rect.right)/2;
@@ -306,15 +310,21 @@ function createReader() {
  }
  beginning.addEventListener('click',startOver);
  resume.addEventListener('click',continueReading);
+ // Include the small gaps between wrapped lines, but never a neighboring sentence.
+ function nearInk(event) {
+  if (!event.target.closest?.('main') || event.target.closest('.reading-sentence')) return false;
+  const x = event.clientX, y = event.clientY;
+  return [...marked.getClientRects()].some(r =>
+   x >= r.left-3 && x <= r.right+3 && y >= r.top-5 && y <= r.bottom+5);
+ }
  function activateMarker(event) {
-  if (!marked || !marked.contains(event.target)) return;
   event.preventDefault();
   if (held) continueReading();
   else hold();
  }
  document.addEventListener('click',event => {
   if (!marked || event.defaultPrevented || pop.contains(event.target)) return;
-  if (marked.contains(event.target)) activateMarker(event);
+  if (marked.contains(event.target) || nearInk(event)) activateMarker(event);
   else if (held && !button.contains(event.target)) pause();
  });
  document.addEventListener('keydown',event => {
@@ -322,7 +332,7 @@ function createReader() {
    event.preventDefault();
    pause();
    button.focus({preventScroll:true});
-  } else if (event.key === 'Enter' || event.key === ' ') activateMarker(event);
+  } else if (marked?.contains(event.target) && (event.key === 'Enter' || event.key === ' ')) activateMarker(event);
  });
  addEventListener('scroll',positionPop,{passive:true});
  function unmark() {
