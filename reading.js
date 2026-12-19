@@ -229,9 +229,110 @@ function createReader() {
  if (supported) voices(); // Request the browser's voice list before the first tap.
 
  let marked = null, followTarget = null;
- function clearMarker() {
-  marked?.classList.remove('is-speaking');
+ // Keep the current utterance alive for a precise resume where supported.
+ const pop = document.createElement('div');
+ pop.className = 'reading-controls';
+ pop.id = 'reading-controls';
+ pop.hidden = true;
+ pop.setAttribute('role','group');
+ const option = path => {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.innerHTML = '<svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15"><path fill="currentColor" d="'+path+'"/></svg><span></span>';
+  pop.append(el);
+  return el;
+ };
+ const beginning = option('M2 2h1.6v12H2zM14 2v12L5 8z');
+ const resume = option('M4 2.2Q4 1 5 1.7l9 5.6q1 .7 0 1.4l-9 5.6q-1 .7-1-.5z');
+ document.body.append(pop);
+ let held = false, nativeHold = false, word = 0;
+ function positionPop() {
+  if (!held || !marked) return;
+  const rect = marked.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const height = window.visualViewport?.height || innerHeight;
+  const x = (rect.left+rect.right)/2;
+  const left = Math.max(10,Math.min(innerWidth-w-10,x-w/2));
+  const above = rect.top-h-12 >= header.getBoundingClientRect().bottom ||
+                rect.bottom+h+12 > height;
+  const top = above ? rect.top-h-12 : rect.bottom+12;
+  pop.style.left = left+'px';
+  pop.style.top = Math.max(8,Math.min(height-h-8,top))+'px';
+  pop.style.setProperty('--pin',Math.max(16,Math.min(w-16,x-left))+'px');
+  pop.classList.toggle('above',above);
+ }
+ function closePop() {
+  held = false;
+  pop.hidden = true;
+  marked?.setAttribute('aria-expanded','false');
+  if (nativeHold) {
+   nativeHold = false;
+   try { synth.resume(); } catch { utterance = null; synth.cancel(); }
+  }
+ }
+ function hold() {
+  if (!playing || held || !marked) return;
+  toggleMenu(false);
+  message('');
+  held = true;
+  clearTimeout(nextTimer);
+  clearTimeout(startTimer);
+  if (utterance && synth.speaking && synth.pause && synth.resume) {
+   try { synth.pause(); nativeHold = true; } catch { nativeHold = false; }
+  }
+  // Some mobile engines cannot hold an utterance. Keep the last spoken word.
+  if (utterance && (!nativeHold || !synth.paused)) {
+   utterance = null;
+   synth.cancel();
+  }
+  pop.hidden = false;
+  marked.setAttribute('aria-expanded','true');
+  positionPop();
+  render();
+  resume.focus({preventScroll:true});
+ }
+ function continueReading() {
+  if (!held) return;
+  closePop();
+  render();
+  button.focus({preventScroll:true});
+  if (!utterance) speak(word);
+  else if (marked) followSentence(marked);
+ }
+ function startOver() {
+  pause();
+  button.focus({preventScroll:true});
+  play(true);
+ }
+ beginning.addEventListener('click',startOver);
+ resume.addEventListener('click',continueReading);
+ function activateMarker(event) {
+  if (!marked || !marked.contains(event.target)) return;
+  event.preventDefault();
+  if (held) continueReading();
+  else hold();
+ }
+ document.addEventListener('click',event => {
+  if (!marked || event.defaultPrevented || pop.contains(event.target)) return;
+  if (marked.contains(event.target)) activateMarker(event);
+  else if (held && !button.contains(event.target)) pause();
+ });
+ document.addEventListener('keydown',event => {
+  if (event.key === 'Escape' && held) {
+   event.preventDefault();
+   pause();
+   button.focus({preventScroll:true});
+  } else if (event.key === 'Enter' || event.key === ' ') activateMarker(event);
+ });
+ addEventListener('scroll',positionPop,{passive:true});
+ function unmark() {
+  if (!marked) return;
+  marked.classList.remove('is-speaking');
+  for (const attr of ['tabindex','role','aria-controls','aria-expanded']) marked.removeAttribute(attr);
   marked = null;
+ }
+ function clearMarker() {
+  unmark();
   if (followTarget !== null && Math.abs(scrollY-followTarget) > 1) {
    window.scrollTo({top:scrollY,behavior:'instant'});
   }
@@ -239,8 +340,12 @@ function createReader() {
  }
  function followSentence(node) {
   if (marked !== node) {
-   marked?.classList.remove('is-speaking');
+   unmark();
    marked = node;
+   marked.setAttribute('tabindex','0');
+   marked.setAttribute('role','button');
+   marked.setAttribute('aria-controls',pop.id);
+   marked.setAttribute('aria-expanded','false');
    marked.classList.add('is-speaking');
   }
   if (document.hidden) return;
@@ -257,14 +362,15 @@ function createReader() {
   window.scrollTo({top:followTarget,behavior:reduced.matches || Math.abs(delta)>height ? 'instant' : 'smooth'});
  }
  function refocus() {
-  if (playing && marked) followSentence(marked);
+  if (held) positionPop();
+  else if (playing && marked) followSentence(marked);
  }
  addEventListener('resize',refocus);
  addEventListener('visibilitychange',refocus);
 
  function render() {
-  button.setAttribute('aria-pressed',String(playing));
-  const name = playing ? label('낭독 일시정지','Pause reading') : label('본문 듣기','Read aloud');
+  button.setAttribute('aria-pressed',String(playing && !held));
+  const name = held ? label('이어서 듣기','Continue reading') : playing ? label('낭독 일시정지','Pause reading') : label('본문 듣기','Read aloud');
   button.setAttribute('aria-label',name);
   button.title = name;
  }
@@ -304,13 +410,17 @@ function createReader() {
   clearTimeout(startTimer);
   utterance = null; // Ignore callbacks from a cancelled utterance, even after a fast restart.
   save();
-  render();
   synth.cancel();
+  closePop();
+  render();
  }
  function setLanguage(next) {
   if (lang === next) return;
   pause();
   lang = next;
+  pop.setAttribute('aria-label',label('낭독 조절','Playback controls'));
+  beginning.querySelector('span').textContent = label('처음부터 재생','Play from start');
+  resume.querySelector('span').textContent = label('이어서 재생','Resume');
   key = 'reading-audio:' + currentArticle + ':' + lang;
   queue = [];
   index = 0;
@@ -322,8 +432,8 @@ function createReader() {
   message(label('음성을 재생할 수 없어요. 기기의 한국어 음성 설정을 확인해 주세요.',
                 'Unable to read aloud. Check your device’s English voice settings.'));
  }
- function speak() {
-  if (!playing) return;
+ function speak(offset = 0) {
+  if (!playing || held) return;
   if (index >= queue.length) {
    playing = false;
    clearMarker();
@@ -338,14 +448,17 @@ function createReader() {
   const part = queue[index];
   let started = false;
   const requestedAt = performance.now();
-  const u = new SpeechSynthesisUtterance(part.text);
+  word = offset;
+  const u = new SpeechSynthesisUtterance(part.text.slice(offset));
   utterance = u;
   if (voice) u.voice = voice;
   u.lang = u.voice?.lang || (lang === 'ko' ? 'ko-KR' : 'en-US');
   u.rate = lang === 'ko' ? 0.88 : 0.82;
   u.pitch = 1;
-  u.onstart = u.onboundary = () => {
-   if (started || utterance !== u) return;
+  u.onstart = u.onboundary = event => {
+   if (utterance !== u || held) return;
+   if (event?.name === 'word' && event.charIndex >= 0 && event.charIndex < u.text.length) word = offset + event.charIndex;
+   if (started) return;
    started = true;
    clearTimeout(startTimer);
    save();
@@ -359,12 +472,15 @@ function createReader() {
    utterance = null;
    if (!started && performance.now()-requestedAt < 100) return failed();
    index++;
+   word = 0;
+   if (held) return;
    if (index >= queue.length) return speak();
    nextTimer = setTimeout(speak,80);
   };
   u.onerror = event => {
    if (utterance !== u) return;
    clearTimeout(startTimer);
+   if (held) { utterance = null; return; }
    const stopped = event.error === 'interrupted' || event.error === 'canceled';
    if (stopped || event.error === 'not-allowed') {
     pause();
@@ -417,16 +533,13 @@ function createReader() {
  }
  button.addEventListener('click',() => {
   toggleMenu(false);
-  if (playing) pause();
+  if (held) continueReading();
+  else if (playing) pause();
   else play();
  });
- restart.addEventListener('click',() => {
-  pause();
-  button.focus({preventScroll:true});
-  play(true);
- });
+ restart.addEventListener('click',startOver);
  addEventListener('pagehide',pause);
- return {setLanguage, dismiss: () => message('')};
+ return {setLanguage, dismiss: () => held ? pause() : message('')};
 }
 const reader = createReader();
 

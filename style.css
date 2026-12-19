@@ -95,3 +95,18 @@ body.has-scrolled .site-header .brand{opacity:.8;visibility:visible}
  }
  @keyframes marker-sweep {from{background-size:0% 61%}to{background-size:100% 61%}}
 }
+
+/* Playback choices are anchored to the active sentence, outside the text flow. */
+.reading-sentence.is-speaking{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.reading-sentence.is-speaking:focus-visible,.reading-controls button:focus-visible{outline:1px solid #fff7cb;outline-offset:2px}
+.reading-controls{position:fixed;z-index:6;display:flex;align-items:center;max-width:calc(100vw - 20px);padding:3px;background:#303729;border:1px solid #ffffff29;border-radius:10px;box-shadow:0 5px 18px #16190840;color:#fffef1;text-shadow:none}
+.reading-controls::after{content:"";position:absolute;left:var(--pin);width:11px;height:11px;background:inherit;transform:translateX(-50%) rotate(45deg);top:-6px;border:solid #ffffff29;border-width:1px 0 0 1px;pointer-events:none}
+.reading-controls.above::after{top:auto;bottom:-6px;border-width:0 1px 1px 0}
+.reading-controls button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:0;padding:0 14px;background:transparent;color:inherit;border:0;border-radius:7px;font:inherit;font-size:14px;line-height:1.35;cursor:pointer;word-break:keep-all}
+.reading-controls:lang(en) button{font-size:17px}
+.reading-controls svg{flex:none;color:#f2e6ab}
+.reading-controls button+button:before{content:"";position:absolute;left:0;height:16px;width:1px;background:#ffffff30}
+.reading-controls button:active{background:#ffffff18}
+@media(hover:hover){.reading-controls button:hover{background:#ffffff10}}
+@media(max-width:320px){.reading-controls button{gap:4px;padding:0 8px}}
+@media print{.reading-controls{display:none}}
