@@ -135,6 +135,43 @@ addEventListener('resize',schedule);
 addEventListener('load',schedule);
 if(reduced.addEventListener) reduced.addEventListener('change',schedule);
 // Read only the active language's headings and prose, in document order.
+// Keep a single marker across all the audio chunks of a long sentence.
+// Wrap text in place so heading links, hard breaks and emphasis survive.
+function sentenceSpans(node) {
+ const host = node.querySelector('a') || node;
+ const existing = host.querySelectorAll('.reading-sentence');
+ if (existing.length) return existing;
+ const frag = document.createDocumentFragment();
+ let span;
+ function append(child) {
+  if (!span) {
+   span = document.createElement('span');
+   span.className = 'reading-sentence';
+   frag.append(span);
+  }
+  span.append(child);
+ }
+ for (const child of [...host.childNodes]) {
+  if (child.nodeType !== 3) {
+   append(child);
+   continue;
+  }
+  const text = child.data;
+  const breaks = /[.!?。！？][”’"')]*(\s+)(?=\S)/g;
+  let at = 0;
+  for (const match of text.matchAll(breaks)) {
+   const end = match.index + match[0].length;
+   append(text.slice(at,end-match[1].length));
+   frag.append(match[1]);
+   span = null;
+   at = end;
+  }
+  if (at < text.length) append(text.slice(at));
+ }
+ host.replaceChildren(frag);
+ return host.querySelectorAll('.reading-sentence');
+}
+
 function speechParts(text, lang) {
  const limit = lang === 'ko' ? 58 : 145;
  const sentences = text.replace(/\s+/g,' ').trim().split(/(?<=[.!?。！？])\s+(?=\S)/);
@@ -191,6 +228,40 @@ function createReader() {
  const voices = () => supported ? synth.getVoices() : [];
  if (supported) voices(); // Request the browser's voice list before the first tap.
 
+ let marked = null, followTarget = null;
+ function clearMarker() {
+  marked?.classList.remove('is-speaking');
+  marked = null;
+  if (followTarget !== null && Math.abs(scrollY-followTarget) > 1) {
+   window.scrollTo({top:scrollY,behavior:'instant'});
+  }
+  followTarget = null;
+ }
+ function followSentence(node) {
+  if (marked !== node) {
+   marked?.classList.remove('is-speaking');
+   marked = node;
+   marked.classList.add('is-speaking');
+  }
+  if (document.hidden) return;
+  const rect = node.getBoundingClientRect();
+  const top = innerWidth >= 651 ? 190 : 158;
+  const height = window.visualViewport?.height || innerHeight;
+  const room = Math.max(0,height-top);
+  const bottom = height-Math.min(90, room*0.16);
+  if (rect.top >= top && rect.bottom <= bottom) return;
+  const inset = Math.max(0,Math.min(room*0.25,(bottom-top-rect.height)/2));
+  const delta = rect.top-top-inset;
+  if (Math.abs(delta) < 2) return;
+  followTarget = Math.max(0,Math.min(scrollY+delta,document.documentElement.scrollHeight-innerHeight));
+  window.scrollTo({top:followTarget,behavior:reduced.matches || Math.abs(delta)>height ? 'instant' : 'smooth'});
+ }
+ function refocus() {
+  if (playing && marked) followSentence(marked);
+ }
+ addEventListener('resize',refocus);
+ addEventListener('visibilitychange',refocus);
+
  function render() {
   button.setAttribute('aria-pressed',String(playing));
   const name = playing ? label('낭독 일시정지','Pause reading') : label('본문 듣기','Read aloud');
@@ -215,6 +286,11 @@ function createReader() {
   try {
    const [position,text] = JSON.parse(localStorage.getItem(key) || '[]');
    if (Number.isInteger(position) && queue[position]?.text === text) return position;
+   if (text) {
+    const nearby = [position+1,position-1,position];
+    const found = nearby.find(i => queue[i] && (queue[i].text === text || text.startsWith(queue[i].text+' ')));
+    if (found !== undefined) return found;
+   }
   } catch {}
   return 0;
  }
@@ -222,6 +298,7 @@ function createReader() {
   message('');
   if (!playing) return;
   playing = false;
+  clearMarker();
   pausedAt = scrollY;
   clearTimeout(nextTimer);
   clearTimeout(startTimer);
@@ -249,8 +326,9 @@ function createReader() {
   if (!playing) return;
   if (index >= queue.length) {
    playing = false;
+   clearMarker();
    utterance = null;
-   pausedAt = null;
+   pausedAt = scrollY;
    index = 0;
    save();
    render();
@@ -266,11 +344,12 @@ function createReader() {
   u.lang = u.voice?.lang || (lang === 'ko' ? 'ko-KR' : 'en-US');
   u.rate = lang === 'ko' ? 0.88 : 0.82;
   u.pitch = 1;
-  u.onstart = () => {
-   if (utterance !== u) return;
+  u.onstart = u.onboundary = () => {
+   if (started || utterance !== u) return;
    started = true;
    clearTimeout(startTimer);
    save();
+   followSentence(part.node);
   };
   u.onend = () => {
    if (utterance !== u) return;
@@ -309,7 +388,10 @@ function createReader() {
     const block = section.querySelector('[data-language="' + lang + '"]');
     if (!block) continue;
     for (const node of block.querySelectorAll('h2, .verse p')) {
-     for (const text of speechParts(node.innerText,lang)) queue.push({node,text});
+     for (const sentence of sentenceSpans(node)) {
+      const prose = sentence.querySelector('br') ? sentence.innerText : sentence.textContent;
+      for (const text of speechParts(prose,lang)) queue.push({node:sentence,text});
+     }
     }
    }
   }
