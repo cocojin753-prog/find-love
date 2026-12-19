@@ -27,7 +27,7 @@ const articles = [
  {id:'love',sourceKind:'post',file:'index.html',ko:'나는 어떻게 사랑을 찾을 수 있을까?',en:'How do I find love?'},
  {id:'honesty',sourceKind:'account',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'},
  {id:'relationship',sourceKind:'account',file:'relationship.html',ko:'올바른 관계를 맺는다는 것',en:'The Right Relationship'},
- {id:'awaken',sourceKind:'video',file:'awaken.html',ko:'밖을 보는 자는 꿈을 꾸고 안을 보는 자는 깨어난다.',en:'Who looks outside dreams. Who looks inside awakes.'}
+ {id:'awaken',sourceKind:'video',file:'awaken.html',ko:'스스로 깨어나기',en:'스스로 깨어나기',titleLang:'ko'}
 ];
 const activeArticle = articles.find(article => article.id === currentArticle) || articles[0];
 const sourceLabels = {
@@ -51,7 +51,7 @@ articles.forEach((article, index) => {
  ['ko','en'].forEach(lang => {
   const text = document.createElement('span');
   text.dataset.language = lang;
-  text.lang = lang;
+  text.lang = article.titleLang || lang;
   text.textContent = article[lang];
   text.hidden = lang !== 'ko';
   title.append(text);

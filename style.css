@@ -69,8 +69,3 @@ body.has-scrolled .site-header .brand{opacity:.8;visibility:visible}
 @media(min-width:651px){.article-menu{right:5vw}.header-actions{gap:18px}}
 @media(max-width:350px){.header-actions{gap:6px}.article-menu{right:20px;width:calc(100vw - 40px)}}
 @media(max-width:300px){.header-actions{gap:4px}.article-menu{right:12px;width:calc(100vw - 24px)}}
-.site-header .brand .brand-mobile{display:none}
-@media(max-width:650px){
- .site-header .brand .brand-full{display:none}
- .site-header .brand .brand-mobile{display:inline}
-}

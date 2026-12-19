@@ -22,7 +22,7 @@
 | 01 | 나는 어떻게 사랑을 찾을 수 있을까? | How do I find love? | index.html, en.html |
 | 02 | 진실한 나로 관계 맺기 | Genuine Relationships | honesty.html |
 | 03 | 올바른 관계를 맺는다는 것 | The Right Relationship | relationship.html |
-| 04 | 밖을 보는 자는 꿈을 꾸고 안을 보는 자는 깨어난다. | Who looks outside dreams. Who looks inside awakes. | awaken.html |
+| 04 | 스스로 깨어나기 | 스스로 깨어나기 | awaken.html |
 
 - 기존 글의 본문은 이번 확장 과정에서 변경하지 않았습니다. index.html과 영어 진입점 en.html 및 기존 공유 URL을 유지합니다.
 - 새 글은 한국어·영어 20개 장으로 구성됩니다. 첫 장은 번호 없는 도입부이고, 다음 장부터 #1–#19를 표시합니다.
@@ -133,7 +133,7 @@ focusout에서 메뉴를 먼저 숨기는 코드를 다시 넣지 않습니다. 
 ### 2026-12-19 · 네 번째 글
 
 - [한국어](https://cocojin753-prog.github.io/find-love/awaken.html?lang=ko) / [영문 번역](https://cocojin753-prog.github.io/find-love/awaken.html?lang=en) · [그림자와 의지 원본 영상](https://www.youtube.com/watch?v=7CNVeEyc9I8)
-- 도입 한 문단과 #1–#18로 구성했다. 한국어 231개 문단은 편집본 HTML의 본문과 문단별로 대조했다. 소제목은 본문과 분리했다. 목록과 탭에는 지정된 제목을 쓰고 본문의 ‘깨어납니다’는 그대로 둔다.
+- 도입 한 문단과 #1–#18로 구성했다. 한국어 231개 문단은 편집본 HTML의 본문과 문단별로 대조했다. 소제목은 본문과 분리했다. 04번은 화면 크기와 본문 언어에 관계없이 GNB·목록·탭에 한글 제목 ‘스스로 깨어나기’를 쓰고 본문의 ‘깨어납니다’는 그대로 둔다.
 - 한국어·영어 문단 수와 순서, 소제목 앵커, 메뉴, 출처 링크, 스크립트 문법을 정적으로 확인했다. 공통 CSS와 기존 본문은 유지했다.
 
 - 모바일 393px과 데스크톱에서 231문단, 본문 15px/21px, 문단 간격 12px을 확인했다. 배포 직후 이전 메뉴가 남아 모든 진입 페이지의 reading.js에 버전 쿼리를 적용했다. 공통 스크립트 변경 시 이 값도 갱신한다.
