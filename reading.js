@@ -72,6 +72,7 @@ function labelMenu() {
  menuButton.setAttribute('aria-label',menu.hidden ? (ko?'글 목록 열기':'Open readings') : (ko?'글 목록 닫기':'Close readings'));
 }
 function toggleMenu(open, returnFocus = false) {
+ if (open) reader.dismiss();
  menu.hidden = !open;
  menuButton.setAttribute('aria-expanded',String(open));
  labelMenu();
@@ -133,6 +134,207 @@ addEventListener('scroll',schedule,{passive:true});
 addEventListener('resize',schedule);
 addEventListener('load',schedule);
 if(reduced.addEventListener) reduced.addEventListener('change',schedule);
+// Read only the active language's headings and prose, in document order.
+function speechParts(text, lang) {
+ const limit = lang === 'ko' ? 58 : 145;
+ const sentences = text.replace(/\s+/g,' ').trim().split(/(?<=[.!?。！？])\s+(?=\S)/);
+ const parts = [];
+ for (const sentence of sentences) {
+  let rest = sentence;
+  while (rest.length > limit) {
+   const sample = rest.slice(0,limit);
+   const comma = sample.lastIndexOf(', ');
+   const cut = comma >= limit/2 ? comma+1 : sample.lastIndexOf(' ');
+   const end = cut > 0 ? cut : limit;
+   parts.push(rest.slice(0,end));
+   rest = rest.slice(end).trimStart();
+  }
+  if (rest) parts.push(rest);
+ }
+ return parts;
+}
+
+function narrationVoice(voices, lang) {
+ const preferred = lang === 'ko'
+  ? [/선히|sunhi/i, /유나|yuna/i, /해미|heami/i, /서현|seohyeon/i, /female|여성/i, /google 한국/i]
+  : [/aria.+natural|jenny.+natural/i, /samantha/i, /serena|karen|moira|tessa/i, /zira|susan|victoria|ava\b/i, /female|google uk english female/i, /google us english/i];
+ function score(voice) {
+  const rank = preferred.findIndex(re => re.test(voice.name));
+  const quality = /premium|enhanced|natural|고품질|프리미엄/i.test(voice.name) ? 4 : 0;
+  return (rank < 0 ? 0 : 100 - rank*6) + quality + (voice.localService ? 50 : 0)
+   + (voice.default ? 3 : 0) + (/^en[-_]US$/i.test(voice.lang) ? 1 : 0);
+ }
+ const available = voices.filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === lang);
+ return available.sort((a,b) => score(b)-score(a))[0];
+}
+
+function createReader() {
+ const synth = window.speechSynthesis;
+ const supported = !!(synth && window.SpeechSynthesisUtterance);
+ const button = document.createElement('button');
+ button.type = 'button';
+ button.className = 'listen-toggle';
+ button.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13"/></svg>';
+ actions.insertBefore(button,languageNav);
+ const notice = document.createElement('div');
+ notice.className = 'listen-notice';
+ notice.hidden = true;
+ const status = document.createElement('span');
+ status.setAttribute('role','status');
+ const restart = document.createElement('button');
+ restart.type = 'button';
+ notice.append(status,restart);
+ header.append(notice);
+ let lang, key, voice, utterance, noticeTimer, startTimer;
+ let queue = [], index = 0, playing = false, pausedAt = null;
+ const label = (ko,en) => lang === 'ko' ? ko : en;
+ const voices = () => supported ? synth.getVoices() : [];
+ if (supported) voices(); // Request the browser's voice list before the first tap.
+
+ function render() {
+  button.setAttribute('aria-pressed',String(playing));
+  const name = playing ? label('낭독 일시정지','Pause reading') : label('본문 듣기','Read aloud');
+  button.setAttribute('aria-label',name);
+  button.title = name;
+ }
+ function message(text, canRestart = false) {
+  clearTimeout(noticeTimer);
+  notice.hidden = !text;
+  status.textContent = text;
+  restart.hidden = !canRestart;
+  restart.textContent = label('처음부터','Start over');
+  if (text) noticeTimer = setTimeout(() => { notice.hidden = true; },6000);
+ }
+ function save() {
+  try {
+   if (index && queue[index]) localStorage.setItem(key,JSON.stringify([index,queue[index].text]));
+   else localStorage.removeItem(key);
+  } catch {}
+ }
+ function restore() {
+  try {
+   const [position,text] = JSON.parse(localStorage.getItem(key) || '[]');
+   if (Number.isInteger(position) && queue[position]?.text === text) return position;
+  } catch {}
+  return 0;
+ }
+ function pause() {
+  message('');
+  if (!playing) return;
+  playing = false;
+  pausedAt = scrollY;
+  clearTimeout(startTimer);
+  utterance = null; // Ignore callbacks from a cancelled utterance, even after a fast restart.
+  save();
+  render();
+  synth.cancel();
+ }
+ function setLanguage(next) {
+  if (lang === next) return;
+  pause();
+  lang = next;
+  key = 'reading-audio:' + currentArticle + ':' + lang;
+  queue = [];
+  index = 0;
+  pausedAt = null;
+  render();
+ }
+ function failed() {
+  pause();
+  message(label('음성을 재생할 수 없어요. 기기의 한국어 음성 설정을 확인해 주세요.',
+                'Unable to read aloud. Check your device’s English voice settings.'));
+ }
+ function speak(useDefault = false) {
+  if (!playing) return;
+  if (index >= queue.length) {
+   playing = false;
+   utterance = null;
+   pausedAt = null;
+   index = 0;
+   save();
+   render();
+   message('');
+   return;
+  }
+  const part = queue[index];
+  const u = new SpeechSynthesisUtterance(part.text);
+  utterance = u;
+  if (voice === undefined && !useDefault) voice = narrationVoice(voices(),lang);
+  if (voice && !useDefault) u.voice = voice;
+  u.lang = u.voice?.lang || (lang === 'ko' ? 'ko-KR' : 'en-US');
+  u.rate = lang === 'ko' ? 0.92 : 0.9;
+  u.pitch = 1;
+  u.onstart = () => {
+   if (utterance !== u) return;
+   clearTimeout(startTimer);
+   save();
+  };
+  u.onend = () => {
+   if (utterance !== u) return;
+   clearTimeout(startTimer);
+   index++;
+   speak();
+  };
+  u.onerror = event => {
+   if (utterance !== u) return;
+   clearTimeout(startTimer);
+   if (event.error === 'interrupted' || event.error === 'canceled') return pause();
+   if (u.voice && !useDefault) {
+    voice = false;
+    return speak(true);
+   }
+   failed();
+  };
+  startTimer = setTimeout(() => { if (utterance === u) failed(); },12000);
+  try { synth.speak(u); } catch { failed(); }
+ }
+ function play(fromStart = false) {
+  if (!supported) {
+   message(label('이 브라우저에서는 음성 읽기를 지원하지 않아요.','Read aloud is unavailable in this browser.'));
+   return;
+  }
+  if (!queue.length) {
+   for (const section of sections) {
+    const block = section.querySelector('[data-language="' + lang + '"]');
+    if (!block) continue;
+    for (const node of block.querySelectorAll('h2, .verse p')) {
+     for (const text of speechParts(node.innerText,lang)) queue.push({node,text});
+    }
+   }
+  }
+  if (!queue.length) return failed();
+  const samePlace = pausedAt !== null && Math.abs(scrollY-pausedAt) < 48;
+  if (fromStart) index = 0;
+  else if (!samePlace) {
+   if (scrollY < 9) index = restore();
+   else {
+    const top = innerWidth >= 651 ? 198 : 166;
+    index = queue.findIndex(part => part.node.getBoundingClientRect().bottom > top);
+    if (index < 0) index = 0;
+   }
+  }
+  if (index && !samePlace && !fromStart) message(label('이어서 읽는 중','Resuming'),true);
+  else message('');
+  voice = narrationVoice(voices(),lang);
+  playing = true;
+  render();
+  speak();
+ }
+ button.addEventListener('click',() => {
+  toggleMenu(false);
+  if (playing) pause();
+  else play();
+ });
+ restart.addEventListener('click',() => {
+  pause();
+  button.focus({preventScroll:true});
+  play(true);
+ });
+ addEventListener('pagehide',pause);
+ return {setLanguage, dismiss: () => message('')};
+}
+const reader = createReader();
+
 const buttons = [...document.querySelectorAll('[data-select-language]')];
 const blocks = [...document.querySelectorAll('[data-language]')];
 function selectLanguage(lang,preservePosition){
@@ -143,6 +345,7 @@ function selectLanguage(lang,preservePosition){
  const wasAtTop = scrollY < 2;
  blocks.forEach(block => block.hidden = block.dataset.language !== lang);
  document.documentElement.lang = lang;
+ reader.setLanguage(lang);
  buttons.forEach(button => {
   button.setAttribute('aria-current',String(button.dataset.selectLanguage===lang));
   const destination = new URL(location.href);

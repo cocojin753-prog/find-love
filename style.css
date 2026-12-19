@@ -73,3 +73,11 @@ body.has-scrolled .site-header .brand{opacity:.8;visibility:visible}
 @media(min-width:651px){.article-menu{right:5vw}.header-actions{gap:18px}}
 @media(max-width:350px){.header-actions{gap:6px}.article-menu{right:20px;width:calc(100vw - 40px)}}
 @media(max-width:300px){.header-actions{gap:4px}.article-menu{right:12px;width:calc(100vw - 24px)}}
+
+/* Read aloud: keep the same touch target as the adjacent menu control. */
+.listen-toggle{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:transparent;color:#fff;opacity:.5;cursor:pointer}
+.listen-toggle[aria-pressed="true"]{opacity:1}
+.listen-toggle:focus-visible,.listen-notice button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.listen-notice{position:absolute;right:20px;top:calc(100% + 4px);max-width:calc(100vw - 40px);display:flex;align-items:center;gap:12px;padding:8px 14px;font-size:14px;line-height:1.6;background:#303729;color:#fff;border:1px solid #ffffff29;border-radius:4px;box-shadow:0 8px 24px #0002}
+.listen-notice button{font:inherit;color:inherit;background:transparent;padding:0;border:0;min-height:36px;white-space:nowrap;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+@media(min-width:651px){.listen-notice{right:5vw}}
