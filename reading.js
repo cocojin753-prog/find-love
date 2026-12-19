@@ -265,7 +265,7 @@ function createReader() {
   if (voice === undefined && !useDefault) voice = narrationVoice(voices(),lang);
   if (voice && !useDefault) u.voice = voice;
   u.lang = u.voice?.lang || (lang === 'ko' ? 'ko-KR' : 'en-US');
-  u.rate = lang === 'ko' ? 0.92 : 0.9;
+  u.rate = lang === 'ko' ? 0.88 : 0.86;
   u.pitch = 1;
   u.onstart = () => {
    if (utterance !== u) return;
