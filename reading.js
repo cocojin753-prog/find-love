@@ -185,7 +185,7 @@ function createReader() {
  restart.type = 'button';
  notice.append(status,restart);
  header.append(notice);
- let lang, key, voice, utterance, noticeTimer, startTimer;
+ let lang, key, voice, utterance, noticeTimer, startTimer, retryTimer;
  let queue = [], index = 0, playing = false, pausedAt = null;
  const label = (ko,en) => lang === 'ko' ? ko : en;
  const voices = () => supported ? synth.getVoices() : [];
@@ -223,6 +223,7 @@ function createReader() {
   if (!playing) return;
   playing = false;
   pausedAt = scrollY;
+  clearTimeout(retryTimer);
   clearTimeout(startTimer);
   utterance = null; // Ignore callbacks from a cancelled utterance, even after a fast restart.
   save();
@@ -257,6 +258,8 @@ function createReader() {
    return;
   }
   const part = queue[index];
+  let started = false;
+  const requestedAt = performance.now();
   const u = new SpeechSynthesisUtterance(part.text);
   utterance = u;
   if (voice === undefined && !useDefault) voice = narrationVoice(voices(),lang);
@@ -266,22 +269,38 @@ function createReader() {
   u.pitch = 1;
   u.onstart = () => {
    if (utterance !== u) return;
+   started = true;
    clearTimeout(startTimer);
    save();
   };
   u.onend = () => {
    if (utterance !== u) return;
    clearTimeout(startTimer);
+   if (!started && performance.now()-requestedAt < 100) {
+    u.onerror({error:'synthesis-failed'});
+    return;
+   }
    index++;
    speak();
   };
   u.onerror = event => {
    if (utterance !== u) return;
    clearTimeout(startTimer);
-   if (event.error === 'interrupted' || event.error === 'canceled') return pause();
-   if (u.voice && !useDefault) {
+   const stopped = event.error === 'interrupted' || event.error === 'canceled';
+   if (!started && !useDefault && event.error !== 'not-allowed') {
+    // Some engines cancel a selected voice before it starts. Retry once
+    // with the language default after the current callback unwinds.
+    utterance = null;
     voice = false;
-    return speak(true);
+    retryTimer = setTimeout(() => speak(true),180);
+    return;
+   }
+   if (stopped || event.error === 'not-allowed') {
+    pause();
+    message(event.error === 'not-allowed'
+     ? label('브라우저에서 이 사이트의 소리를 허용해 주세요.','Allow sound for this site in your browser.')
+     : label('낭독이 중단됐어요. 스피커를 눌러 다시 들어 보세요.','Reading stopped. Tap the speaker to resume.'));
+    return;
    }
    failed();
   };
