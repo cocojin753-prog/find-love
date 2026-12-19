@@ -21,6 +21,8 @@
 | --- | --- | --- | --- |
 | 01 | 나는 어떻게 사랑을 찾을 수 있을까? | How do I find love? | index.html, en.html |
 | 02 | 진실한 나로 관계 맺기 | Genuine Relationships | honesty.html |
+| 03 | 올바른 관계를 맺는다는 것 | The Right Relationship | relationship.html |
+| 04 | 밖을 보는 자는 꿈을 꾸고 안을 보는 자는 깨어난다. | Who looks outside dreams. Who looks inside awakes. | awaken.html |
 
 - 기존 글의 본문은 이번 확장 과정에서 변경하지 않았습니다. index.html과 영어 진입점 en.html 및 기존 공유 URL을 유지합니다.
 - 새 글은 한국어·영어 20개 장으로 구성됩니다. 첫 장은 번호 없는 도입부이고, 다음 장부터 #1–#19를 표시합니다.
@@ -128,6 +130,12 @@ focusout에서 메뉴를 먼저 숨기는 코드를 다시 넣지 않습니다. 
 
 전체 본문은 각 HTML에 보존되어 있으므로 이 기록에 다시 복제하지 않습니다. style.css, reading.js, fonts/, .nojekyll도 유지합니다.
 
+### 2026-12-19 · 네 번째 글
+
+- [한국어](https://cocojin753-prog.github.io/find-love/awaken.html?lang=ko) / [영문 번역](https://cocojin753-prog.github.io/find-love/awaken.html?lang=en) · [그림자와 의지 원본 영상](https://www.youtube.com/watch?v=7CNVeEyc9I8)
+- 도입 한 문단과 #1–#18로 구성했다. 한국어 231개 문단은 편집본 HTML의 본문과 문단별로 대조했다. 소제목은 본문과 분리했다. 목록과 탭에는 지정된 제목을 쓰고 본문의 ‘깨어납니다’는 그대로 둔다.
+- 한국어·영어 문단 수와 순서, 소제목 앵커, 메뉴, 출처 링크, 스크립트 문법을 정적으로 확인했다. 공통 CSS와 기존 글 HTML은 변경하지 않았다.
+
 ## 6. 다음 글을 추가하는 절차
 
 ### 내용과 페이지
@@ -138,21 +146,10 @@ focusout에서 메뉴를 먼저 숨기는 코드를 다시 넣지 않습니다. 
 4. title, description, GNB, body의 data-article, 언어 링크, 출처를 새 글에 맞춥니다. 공통 CSS/JS와 폰트, 배경·페이드, #top·#main 구조는 유지합니다.
 5. 장마다 data-language=ko / lang=ko와 data-language=en / lang=en 블록을 짝으로 둡니다. chapter-01부터 연속 ID를 사용하며 소제목 앵커도 일치시킵니다. 도입부는 무번호, 두 번째 장부터 #1입니다.
 
-### 세 번째 글부터 필요한 스크립트 변경
+### 글 목록과 출처
 
-현재 스크립트의 isHonesty 분기는 두 글 전용입니다. articles 배열에 항목만 추가하면 현재 글 표시와 출처 라벨이 틀릴 수 있습니다. 세 번째 글을 추가할 때 다음 일반화를 함께 적용합니다. 이는 앞으로 수행할 지침이며 이번 기록 작업에서 코드를 변경한 것은 아닙니다.
-
-```js
-const currentArticleId = document.body.dataset.article || 'love';
-// articles 배열을 먼저 정의한 뒤:
-const currentArticle = articles.find(a => a.id === currentArticleId);
-```
-
-- 새 글의 고유 id, file, ko, en을 articles에 추가합니다. 기존 순서와 ID를 유지합니다.
-- 현재 글 비교를 article.id === currentArticleId로 바꿉니다. 기존 index.html과 en.html의 data-article 미지정 상태는 love로 처리합니다.
-- 출처 유형을 글별로 관리합니다. 예: sourceKind: 'post' 또는 'account'. 이 값으로 원문 게시 / Original post와 원문 계정 / Source account를 선택합니다.
-- isHonesty 참조가 남아 잘못 동작하지 않는지 확인합니다. 기존 focusin 수정, 기본 링크 이동, 언어·읽기 위치 보존은 유지합니다.
-- 그라데이션은 이미 장 수에 따라 계산됩니다. 팔레트와 0.75 타이밍은 임의로 바꾸지 않습니다. 유난히 짧은 글은 전환 지점과 스크롤 범위를 별도로 확인합니다.
+- reading.js의 articles 배열에 id, sourceKind, file, ko, en을 추가한다. sourceKind는 post, account, video 중 선택한다. 새 유형은 sourceLabels에도 추가한다.
+- 현재 글, 언어, 읽기 위치, 메뉴의 focusin 동작, 그라데이션 색상과 전환 타이밍을 유지한다.
 
 ### 검수와 배포
 

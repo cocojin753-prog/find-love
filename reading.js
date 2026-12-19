@@ -4,7 +4,6 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const sections = [...document.querySelectorAll('main section')];
 if (!sections.length) return;
 const currentArticle = document.body.dataset.article || 'love';
-const isHonesty = currentArticle === 'honesty' || currentArticle === 'relationship';
 const header = document.querySelector('.site-header');
 const languageNav = document.querySelector('.language-toggle');
 const actions = document.createElement('div');
@@ -25,10 +24,17 @@ menu.hidden = true;
 menu.setAttribute('aria-labelledby', 'article-menu-heading');
 menu.innerHTML = '<p class="article-menu-heading" id="article-menu-heading"><span data-language="ko" lang="ko">글 목록</span><span data-language="en" lang="en" hidden>Readings</span></p><ul></ul>';
 const articles = [
- {id:'love',file:'index.html',ko:'나는 어떻게 사랑을 찾을 수 있을까?',en:'How do I find love?'},
- {id:'honesty',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'},
- {id:'relationship',file:'relationship.html',ko:'올바른 관계를 맺는다는 것',en:'The Right Relationship'}
+ {id:'love',sourceKind:'post',file:'index.html',ko:'나는 어떻게 사랑을 찾을 수 있을까?',en:'How do I find love?'},
+ {id:'honesty',sourceKind:'account',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'},
+ {id:'relationship',sourceKind:'account',file:'relationship.html',ko:'올바른 관계를 맺는다는 것',en:'The Right Relationship'},
+ {id:'awaken',sourceKind:'video',file:'awaken.html',ko:'밖을 보는 자는 꿈을 꾸고 안을 보는 자는 깨어난다.',en:'Who looks outside dreams. Who looks inside awakes.'}
 ];
+const activeArticle = articles.find(article => article.id === currentArticle) || articles[0];
+const sourceLabels = {
+ post: {ko:'원문 게시',en:'Original post'},
+ account: {ko:'원문 계정',en:'Source account'},
+ video: {ko:'출처',en:'Source'}
+};
 articles.forEach((article, index) => {
  const item = document.createElement('li');
  const link = document.createElement('a');
@@ -146,7 +152,8 @@ function selectLanguage(lang,preservePosition){
  languageNav.setAttribute('aria-label',lang==='ko'?'본문 언어':'Reading language');
  document.querySelector('.skip-link').textContent = lang==='ko'?'본문 바로가기':'Skip to text';
  const sourceLabel = document.querySelector('[data-source-label]');
- if(sourceLabel) sourceLabel.textContent = isHonesty ? (lang==='ko'?'원문 계정':'Source account') : (lang==='ko'?'원문 게시':'Original post');
+ if(sourceLabel) sourceLabel.textContent = sourceLabels[activeArticle.sourceKind][lang];
+ if(activeArticle.id === 'awaken') document.title = activeArticle[lang];
  menu.querySelectorAll('[data-article-file]').forEach(link => {
   const destination = new URL(link.dataset.articleFile,location.href);
   destination.searchParams.set('lang',lang);
