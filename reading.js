@@ -27,7 +27,8 @@ const articles = [
  {id:'love',sourceKind:'post',file:'index.html',ko:'나는 어떻게 사랑을 찾을 수 있을까?',en:'How do I find love?'},
  {id:'honesty',sourceKind:'account',file:'honesty.html',ko:'진실한 나로 관계 맺기',en:'Genuine Relationships'},
  {id:'relationship',sourceKind:'account',file:'relationship.html',ko:'올바른 관계를 맺는다는 것',en:'The Right Relationship'},
- {id:'awaken',sourceKind:'video',file:'awaken.html',ko:'스스로 깨어나기',en:'스스로 깨어나기',titleLang:'ko'}
+ {id:'awaken',sourceKind:'video',file:'awaken.html',ko:'스스로 깨어나기',en:'스스로 깨어나기',titleLang:'ko'},
+ {id:'spirituality',sourceKind:'account',file:'spirituality.html',ko:'영성에 대한 가장 큰 오해',en:'On Spirituality'}
 ];
 const activeArticle = articles.find(article => article.id === currentArticle) || articles[0];
 const sourceLabels = {
